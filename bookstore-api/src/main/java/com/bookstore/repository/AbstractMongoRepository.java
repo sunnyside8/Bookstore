@@ -2,17 +2,23 @@ package com.bookstore.repository;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import com.bookstore.constants.ErrorMessages;
 import com.bookstore.constants.MongoFields;
+import com.bookstore.exception.BadRequestException;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mapping.PropertyHandler;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.mapping.MongoPersistentEntity;
+import org.springframework.data.mongodb.core.mapping.MongoPersistentProperty;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.data.support.PageableExecutionUtils;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -104,10 +110,31 @@ public abstract class AbstractMongoRepository<T> {
         return mongoTemplate.exists(query, entityType);
     }
 
-    /** Runs {@code query} for one page; the count query only runs when the total can't be inferred. */
+    /**
+     * Runs {@code query} for one page; the count query only runs when the total can't be inferred.
+     * A sort on a field the entity doesn't have is a 400 instead of being silently ignored.
+     */
     protected Page<T> page(Query query, Pageable pageable) {
+        requireSortableProperties(pageable.getSort());
         Query countQuery = Query.of(query);
         List<T> content = mongoTemplate.find(Query.of(query).with(pageable), entityType);
         return PageableExecutionUtils.getPage(content, pageable, () -> mongoTemplate.count(countQuery, entityType));
+    }
+
+    private void requireSortableProperties(Sort sort) {
+        if (sort.isUnsorted()) {
+            return;
+        }
+        MongoPersistentEntity<?> entity = mongoTemplate.getConverter().getMappingContext()
+                .getRequiredPersistentEntity(entityType);
+        for (Sort.Order order : sort) {
+            if (entity.getPersistentProperty(order.getProperty()) == null) {
+                List<String> sortable = new ArrayList<>();
+                entity.doWithProperties((PropertyHandler<MongoPersistentProperty>) property -> sortable.add(property.getName()));
+                sortable.sort(null);
+                throw new BadRequestException(String.format(ErrorMessages.UNKNOWN_SORT_PROPERTY,
+                        order.getProperty(), String.join(", ", sortable)));
+            }
+        }
     }
 }

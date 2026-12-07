@@ -30,7 +30,7 @@ public final class BookDtos {
             @Schema(example = "Dune") @NotBlank @Size(max = 255) String title,
             @Schema(example = "Frank Herbert") @NotBlank @Size(max = 255) String author,
             @Schema(example = "A desert planet, a noble family and the spice that rules the galaxy.") @Size(max = 5000) String description,
-            @Schema(description = "Tells editions apart: the same title and author may exist once per release date", example = "1965-08-01") @NotNull LocalDate releaseDate,
+            @Schema(description = "Optional. Tells editions apart: the same title and author may exist once per release date (books without one count as one edition)", example = "1965-08-01") LocalDate releaseDate,
             @Schema(example = "12.99") @NotNull @DecimalMin(value = "0.00") @Digits(integer = 8, fraction = 2) BigDecimal price,
             @Schema(example = "5") @NotNull @Min(0) Integer stock,
             @Schema(description = "Id of an existing category, from GET /api/categories") @NotNull ObjectId categoryId,
@@ -69,7 +69,7 @@ public final class BookDtos {
             List<ObjectId> categoryIds,
             @Schema(description = "Lowest price, inclusive") BigDecimal minPrice,
             @Schema(description = "Highest price, inclusive") BigDecimal maxPrice,
-            @Schema(description = "true: only books with stock > 0") Boolean inStock) {
+            @Schema(description = "true: only books with stock > 0; false: only sold-out books") Boolean inStock) {
     }
 
     public record BookResponse(

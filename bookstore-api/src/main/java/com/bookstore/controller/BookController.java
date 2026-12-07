@@ -38,7 +38,7 @@ public class BookController {
 
     /**
      * List / filter / search with pagination, e.g.
-     * {@code GET /api/books?keyword=tolkien&categoryId=665f1c2a7b3e81d2c4f9a10b&minPrice=5&inStock=true&page=0&size=20&sort=price,asc}
+     * {@code GET /api/books?keyword=tolkien&categoryIds=665f1c2a7b3e81d2c4f9a10b&minPrice=5&inStock=true&page=0&size=20&sort=price,asc}
      */
     @Operation(summary = "Search books", description = "Every filter is optional. Paging: page, size (max 100), sort, e.g. sort=price,desc.")
     @SecurityRequirements // public: no token needed

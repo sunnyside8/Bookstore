@@ -41,6 +41,8 @@ public final class ErrorMessages {
     public static final String MIN_PRICE_ABOVE_MAX_PRICE = "minPrice must not be greater than maxPrice";
     public static final String CATEGORY_ALREADY_EXISTS = "Category '%s' already exists";
     public static final String BOOK_ALREADY_EXISTS = "'%s' by %s released on %s already exists";
+    public static final String BOOK_WITHOUT_RELEASE_DATE_ALREADY_EXISTS = "'%s' by %s with no release date already exists";
+    public static final String UNKNOWN_SORT_PROPERTY = "Cannot sort by '%s'; sortable fields: %s";
     public static final String CATEGORY_HAS_BOOKS = "Category '%s' still has books; move or delete them first";
 
     // --- cart ---

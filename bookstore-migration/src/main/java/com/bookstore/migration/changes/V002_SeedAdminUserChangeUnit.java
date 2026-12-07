@@ -22,7 +22,7 @@ import java.util.Date;
  * <p>
  * Mongock records this change unit in {@code mongockChangeLog} and never runs it again on the same
  * database: changing {@code app.admin.*} afterwards has no effect. To change the admin's password
- * later, use {@code PUT /api/users/me/password}.
+ * later, use {@code PATCH /api/users/me/password}.
  * <p>
  * Writes a raw document rather than the {@code User} entity so the migration stays valid if the
  * domain class changes. Field names must match what {@code User} reads. Runs after

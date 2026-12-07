@@ -12,6 +12,7 @@ import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.Locale;
 
 @Document("categories")
 @Getter
@@ -46,8 +47,11 @@ public class Category {
         return this;
     }
 
-    /** The form stored in {@link #normalizedName}; also used by partial updates that rename a category. */
+    /**
+     * The form stored in {@link #normalizedName}; also used by partial updates and duplicate checks.
+     * {@link Locale#ROOT} keeps the result the same whatever the server's locale is.
+     */
     public static String normalize(String name) {
-        return name.trim().toLowerCase();
+        return name.trim().toLowerCase(Locale.ROOT);
     }
 }

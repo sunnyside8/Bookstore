@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Pre-loads a starter set of common book categories, so a new store can add books straight away.
- * Admins manage categories afterwards through the API ({@code POST/PUT/DELETE /api/categories}).
+ * Admins manage categories afterwards through the API ({@code POST/PATCH/DELETE /api/categories}).
  * <p>
  * A category whose name already exists (ignoring case) is skipped, so this never duplicates or changes
  * one an admin created. Like every change unit it runs once per database: editing {@link #CATEGORIES}

@@ -18,6 +18,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -47,8 +50,8 @@ public class AuthService {
                 .setEmail(email)
                 .setPassword(passwordEncoder.encode(request.password()))
                 .setFullName(request.fullName().trim())
-                .setPhone(request.phone())
-                .setAddress(request.address())
+                .setPhone(trimToNull(request.phone()))
+                .setAddress(trimToNull(request.address()))
                 .setRole(Role.USER); // self-registration can never grant ADMIN
     }
 
@@ -65,7 +68,12 @@ public class AuthService {
         return new AuthResponse(token, "Bearer", jwtService.expiresInSeconds(), UserResponse.from(user));
     }
 
+    /** Optional text fields: trimmed, and a blank value is not stored (as with {@code PATCH /api/users/me}). */
+    private static String trimToNull(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+
     static String normalizeEmail(String email) {
-        return email.trim().toLowerCase();
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

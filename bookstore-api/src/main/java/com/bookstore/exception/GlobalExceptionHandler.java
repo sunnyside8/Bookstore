@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.core.convert.ConversionFailedException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -77,7 +79,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
-            errors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
+            errors.putIfAbsent(fieldError.getField(), fieldError.isBindingFailure()
+                    ? describeBindingFailure(fieldError) : fieldError.getDefaultMessage());
         }
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, ErrorMessages.VALIDATION_FAILED);
         problem.setProperty("errors", errors);
@@ -100,6 +103,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             return ResponseEntity.badRequest().body(problem(HttpStatus.BAD_REQUEST, ErrorMessages.MALFORMED_JSON));
         }
         return super.handleHttpMessageNotReadable(ex, headers, status, request);
+    }
+
+    /**
+     * A query parameter that couldn't be converted (e.g. {@code ?categoryIds=abc}): a short message by target
+     * type instead of Spring's conversion message, which names internal classes. For a list, the element type.
+     */
+    private static String describeBindingFailure(FieldError error) {
+        if (!error.contains(TypeMismatchException.class)) {
+            return String.format(ErrorMessages.INVALID_VALUE, "value");
+        }
+        TypeMismatchException mismatch = error.unwrap(TypeMismatchException.class);
+        Class<?> type = mismatch.getCause() instanceof ConversionFailedException failed
+                ? failed.getTargetType().getType() : mismatch.getRequiredType();
+        return describe(type);
     }
 
     /** e.g. {@code categoryId}, or {@code items[0].bookId} for nested fields. */

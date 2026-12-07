@@ -101,9 +101,9 @@ Errors are RFC 7807 `application/problem+json`; validation errors include an `er
 ### Catalogue
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/api/books` | public | Filters: `keyword` (title or author), `title`, `author`, `categoryIds` (one or more category ids from `GET /api/categories`, `?categoryIds=a&categoryIds=b` or `?categoryIds=a,b`; books in any of them), `minPrice`, `maxPrice`, `inStock`. Paging: `page`, `size` (≤100), `sort=price,desc` |
+| GET | `/api/books` | public | Filters: `keyword` (title or author), `title`, `author`, `categoryIds` (one or more category ids from `GET /api/categories`, `?categoryIds=a&categoryIds=b` or `?categoryIds=a,b`; books in any of them), `minPrice`, `maxPrice`, `inStock` (`true`: in stock only, `false`: sold out only). Paging: `page`, `size` (≤100), `sort=price,desc` (a field books don't have is a 400) |
 | GET | `/api/books/{id}` | public | |
-| POST | `/api/books` | admin | `{title, author, description?, price, stock, categoryId, coverImageUrl?}` |
+| POST | `/api/books` | admin | `{title, author, description?, releaseDate?, price, stock, categoryId, coverImageUrl?}`. The same title + author + release date (ignoring case) can't be added twice; books without a release date count as one edition |
 | PATCH | `/api/books/{id}` | admin | Same fields, all optional: only the fields sent change. `""` clears `description` or `coverImageUrl` |
 | DELETE | `/api/books/{id}` | admin | |
 | GET | `/api/categories[/{id}]` | public | |

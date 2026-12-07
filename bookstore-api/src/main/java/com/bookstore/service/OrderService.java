@@ -301,7 +301,6 @@ public class OrderService {
         return userRepository.findById(userId)
                 .map(User::getAddress)
                 .filter(StringUtils::hasText)
-                .orElseThrow(() -> new BadRequestException(
-                        "No shipping address: provide one in the request or set it on your profile"));
+                .orElseThrow(() -> new BadRequestException(ErrorMessages.NO_SHIPPING_ADDRESS));
     }
 }

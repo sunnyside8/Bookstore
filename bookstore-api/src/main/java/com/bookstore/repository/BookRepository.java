@@ -59,7 +59,7 @@ public class BookRepository extends AbstractMongoRepository<Book> {
         return updateFields(id, changes);
     }
 
-    /** Title and author are in the {@link Book#normalize} form. */
+    /** Title and author are in the {@link Book#normalize} form. A {@code null} release date matches books without one. */
     public Optional<Book> findEdition(String normalizedTitle, String normalizedAuthor, LocalDate releaseDate) {
         return findOne(query(where(MongoFields.NORMALIZED_TITLE).is(normalizedTitle)
                 .and(MongoFields.NORMALIZED_AUTHOR).is(normalizedAuthor)
@@ -98,9 +98,9 @@ public class BookRepository extends AbstractMongoRepository<Book> {
                     if (criteria.maxPrice() != null) priceRange = priceRange.lte(new Decimal128(criteria.maxPrice()));
                     return Optional.of(priceRange);
                 },
+                // true: only books with copies left; false: only sold-out books
                 () -> Optional.ofNullable(criteria.inStock())
-                        .filter(Boolean.TRUE::equals)
-                        .map(inStock -> where("stock").gt(0)));
+                        .map(inStock -> inStock ? where("stock").gt(0) : where("stock").lte(0)));
 
         List<Criteria> applied = filters.stream()
                 .map(Supplier::get)

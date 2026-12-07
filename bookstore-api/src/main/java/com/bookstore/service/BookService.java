@@ -109,15 +109,18 @@ public class BookService {
 
     /**
      * Throws a 409 if another book has the same title, author and release date; title and author are compared
-     * ignoring case and surrounding spaces. The unique index on {@code normalizedTitle} + {@code normalizedAuthor}
+     * ignoring case and surrounding spaces. Books without a release date count as one edition of their own. The unique index on {@code normalizedTitle} + {@code normalizedAuthor}
      * + {@code releaseDate} also stops two requests that pass this check at the same time.
      */
     private void ensureEditionAvailable(String title, String author, LocalDate releaseDate, ObjectId currentId) {
         bookRepository.findEdition(Book.normalize(title), Book.normalize(author), releaseDate)
                 .filter(existing -> !existing.getId().equals(currentId))
                 .ifPresent(existing -> {
-                    throw new ConflictException(String.format(ErrorMessages.BOOK_ALREADY_EXISTS,
-                            existing.getTitle(), existing.getAuthor(), existing.getReleaseDate()));
+                    throw new ConflictException(existing.getReleaseDate() == null
+                            ? String.format(ErrorMessages.BOOK_WITHOUT_RELEASE_DATE_ALREADY_EXISTS,
+                                    existing.getTitle(), existing.getAuthor())
+                            : String.format(ErrorMessages.BOOK_ALREADY_EXISTS,
+                                    existing.getTitle(), existing.getAuthor(), existing.getReleaseDate()));
                 });
     }
 

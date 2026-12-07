@@ -56,7 +56,7 @@ stock, a category and a cover picture.
   when it was bought.
 
 **Shoppers can search and filter by** any word in the title or author, title on its own, author on its
-own, one or more categories, price range (for example, between 10 and 25) and only books in stock.
+own, one or more categories, price range (for example, between 10 and 25), and only books in stock or only sold-out books.
 Filters can be combined.
 
 Results come back a page at a time, up to 100 books per page, and can be sorted, for example cheapest

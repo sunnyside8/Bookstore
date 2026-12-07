@@ -1,5 +1,7 @@
 package com.bookstore;
 
+import com.bookstore.constants.ErrorMessages;
+
 import com.bookstore.model.Role;
 import com.bookstore.model.User;
 import com.bookstore.repository.UserRepository;
@@ -168,10 +170,16 @@ class BookstoreIntegrationTest {
         call(post("/api/books"), admin, duneBody.formatted(categoryId, "2000-01-01"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("'Dune' by Frank Herbert released on 2000-01-01 already exists"));
-        call(post("/api/books"), admin, "{\"title\":\"Dune\",\"author\":\"Frank Herbert\",\"price\":1,\"stock\":1,"
-                + "\"categoryId\":\"" + categoryId + "\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.releaseDate").exists());
+        // the release date is optional; books without one count as one edition
+        String noDateBody = "{\"title\":\"Dune\",\"author\":\"Frank Herbert\",\"price\":1,\"stock\":1,"
+                + "\"categoryId\":\"" + categoryId + "\"}";
+        String noDateId = read(call(post("/api/books"), admin, noDateBody)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.releaseDate").doesNotExist())).get("id").asText();
+        call(post("/api/books"), admin, noDateBody)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("'Dune' by Frank Herbert with no release date already exists"));
+        call(delete("/api/books/" + noDateId), admin, null).andExpect(status().isNoContent());
         // another release date is another edition; moving it onto an existing edition's date is a clash
         String secondEditionId = read(call(post("/api/books"), admin, duneBody.formatted(categoryId, "2019-10-01"))
                 .andExpect(status().isCreated())
@@ -199,6 +207,13 @@ class BookstoreIntegrationTest {
                 .andExpect(jsonPath("$.content[0].category.id").value(categoryId));
         mvc.perform(get("/api/books").param("categoryIds", categoryId).param("inStock", "true").param("maxPrice", "20"))
                 .andExpect(jsonPath("$.content", hasSize(1)));
+        mvc.perform(get("/api/books").param("categoryIds", categoryId).param("inStock", "false"))
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].title").value("Hyperion"));
+        // sorting by a field books don't have is an error, not silently ignored
+        mvc.perform(get("/api/books").param("sort", "nope,desc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("Cannot sort by 'nope'")));
         mvc.perform(get("/api/books").param("categoryIds", categoryId).param("size", "1"))
                 .andExpect(jsonPath("$.totalPages").value(2));
         // several categories: books in any of them
@@ -253,6 +268,14 @@ class BookstoreIntegrationTest {
     void profileAndPasswordChange_invalidatesOldTokens() throws Exception {
         String email = "profile-" + UUID.randomUUID() + "@test.local";
         String token = register(email);
+
+        // at registration, blank optional fields are not stored and the rest are trimmed, as with PATCH
+        String padded = read(call(post("/api/auth/register"), null, "{\"email\":\"padded-" + UUID.randomUUID()
+                + "@test.local\",\"password\":\"Password123\",\"fullName\":\"P\",\"phone\":\"   \",\"address\":\" 1 Road \"}")
+                .andExpect(status().isCreated())).get("accessToken").asText();
+        call(get("/api/users/me"), padded, null)
+                .andExpect(jsonPath("$.phone").doesNotExist())
+                .andExpect(jsonPath("$.address").value("1 Road"));
 
         call(patch("/api/users/me"), token, "{\"fullName\":\"New Name\",\"address\":\"42 Road\",\"phone\":\"555\"}")
                 .andExpect(jsonPath("$.fullName").value("New Name"))
@@ -338,7 +361,14 @@ class BookstoreIntegrationTest {
     @Test
     void malformedObjectIds_areBadRequests() throws Exception {
         mvc.perform(get("/api/books/not-an-object-id")).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/books").param("categoryIds", "xyz")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/books").param("categoryIds", "xyz"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.categoryIds").value(ErrorMessages.INVALID_ID));
+        mvc.perform(get("/api/books").param("minPrice", "cheap"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.minPrice").value("must be a valid bigdecimal"));
+        String admin = login("admin@test.local", "AdminPass123");
+        call(get("/api/admin/orders").param("sort", "nope"), admin, null).andExpect(status().isBadRequest());
         String user = register("ids-" + System.nanoTime() + "@test.local");
         call(post("/api/cart/items"), user, "{\"bookId\":\"xyz\",\"quantity\":1}")
                 .andExpect(status().isBadRequest());

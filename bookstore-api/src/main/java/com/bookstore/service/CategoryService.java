@@ -72,7 +72,7 @@ public class CategoryService {
     }
 
     private Optional<Category> findByName(String name) {
-        return categoryRepository.findByNormalizedName(name.trim().toLowerCase());
+        return categoryRepository.findByNormalizedName(Category.normalize(name));
     }
 
     private void ensureNameAvailable(String name, ObjectId currentId) {
