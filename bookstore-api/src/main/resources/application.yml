@@ -1,0 +1,41 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: bookstore
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/bookstore}
+      # Indexes and seed data are owned by the bookstore-migration module, which the pipeline runs
+      # before deploying this app. The app never creates or alters indexes itself.
+      auto-index-creation: false
+    redis:
+      # Cart cache (see CartCache). Short timeouts: if Redis is down, carts fall back to MongoDB quickly.
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+      connect-timeout: 2s
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: bookstore-api
+      # a new consumer group starts with the oldest unread events instead of skipping them
+      auto-offset-reset: earliest
+
+app:
+  kafka:
+    order-status-topic: ${ORDER_STATUS_TOPIC:order-status-changes}
+    listener-enabled: ${KAFKA_LISTENER_ENABLED:true}
+  cart-cache:
+    ttl: ${CART_CACHE_TTL:PT30M}
+  jwt:
+    # Base64-encoded HMAC key, at least 256 bits. Override JWT_SECRET in any real deployment.
+    secret: ${JWT_SECRET:ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9uLTEyMzQ1Njc4OTA=}
+    expiration: ${JWT_EXPIRATION:PT24H}

@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: bookstore-migration
+  main:
+    web-application-type: none
+    banner-mode: off
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/bookstore}
+      auto-index-creation: false
+
+mongock:
+  migration-scan-package:
+    - com.bookstore.migration.changes
+  # Multi-document transactions need a replica set; change units are written to be safe without them.
+  transaction-enabled: false
+
+app:
+  admin:
+    # Read once, by the "seed-admin-user" change unit, on the first run against a database.
+    # The defaults are for local development only: the pipeline must supply ADMIN_PASSWORD.
+    email: ${ADMIN_EMAIL:admin@bookstore.local}
+    password: ${ADMIN_PASSWORD:Admin@12345}
+    full-name: ${ADMIN_FULL_NAME:Store Admin}
